@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>...</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:#000;color:#8a8a8a;overflow:hidden;font-family:"Courier New",monospace}
+#gate{position:fixed;inset:0;z-index:30;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;color:#555}
+#gate p{max-width:480px;margin:6px 0;font-size:14px}
+#gate .go{margin-top:26px;color:#8a1c1c;letter-spacing:.3em;animation:pulse 3s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3}}
+#world{position:fixed;inset:0}
+.f{position:absolute;transform:translate(-50%,-50%);opacity:0;transition:opacity 5s ease;white-space:pre;letter-spacing:.08em;filter:blur(var(--b,0));animation:drift var(--dur,40s) ease-in-out infinite alternate;pointer-events:none}
+.f.in{opacity:var(--o,.4)}
+.f.red{color:#a32a2a;text-shadow:0 0 6px rgba(200,20,30,.55)}
+.f.grn{color:#3fae5a;text-shadow:0 0 6px rgba(50,255,110,.45)}
+.f.clear{color:#e8e8e8;text-shadow:-1px 0 rgba(255,30,40,.7),1px 0 rgba(60,255,120,.5),0 0 14px rgba(255,30,40,.4);font-size:clamp(18px,3vw,32px)!important;filter:none}
+.f.cor{animation:drift var(--dur,40s) ease-in-out infinite alternate,tear 3.7s steps(1) infinite}
+.f.bar{background:#0d0d0d;border:1px solid #1b1b1b;color:transparent;text-shadow:none}
+@keyframes drift{from{transform:translate(-50%,-50%) translate(0,0)}to{transform:translate(-50%,-50%) translate(var(--dx,20px),var(--dy,-14px))}}
+@keyframes tear{0%,88%,100%{clip-path:none;margin-left:0}90%{clip-path:inset(35% 0 38% 0);margin-left:6px}94%{clip-path:inset(10% 0 70% 0);margin-left:-5px}}
+#sil{position:fixed;left:50%;top:18vh;height:64vh;transform:translateX(-50%);opacity:0;transition:opacity 20s ease;filter:blur(4px);animation:breathe 7s ease-in-out infinite;pointer-events:none}
+#sil.a{opacity:.04}#sil.b{opacity:.065}
+@keyframes breathe{50%{transform:translateX(-50%) scale(1.012)}}
+#lore{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(760px,88vw);text-align:center;opacity:0;transition:opacity 2.5s ease;z-index:5;pointer-events:none}
+#lore.in{opacity:1}
+#lore h2{margin:0 0 14px;font:700 clamp(14px,2vw,20px) "Courier New",monospace;letter-spacing:.35em;color:#3fae5a;text-shadow:0 0 8px rgba(50,255,110,.5)}
+#lore p{margin:0;white-space:pre-line;font-size:clamp(15px,2.2vw,24px);line-height:1.7;color:#cfcfcf;text-shadow:-1px 0 rgba(255,30,40,.55),1px 0 rgba(60,255,120,.3)}
+#say{position:fixed;left:0;right:0;top:12vh;text-align:center;z-index:8;font:700 clamp(18px,3.2vw,38px) "Courier New",monospace;color:#c42b2b;text-shadow:0 0 12px rgba(255,30,40,.6);white-space:pre-line;letter-spacing:.1em}
+#hand{position:fixed;left:50%;bottom:0;width:min(48vh,72vw);transform:translate(-50%,118%);transition:transform 7s cubic-bezier(.2,.7,.2,1);z-index:6;pointer-events:none;filter:drop-shadow(0 0 7px rgba(255,20,40,.4)) drop-shadow(0 0 14px rgba(40,255,100,.15))}
+#hand.up{transform:translate(-50%,10%)}
+#hand svg{display:block;width:100%;overflow:visible}
+#hand.near{transform:translate(-50%,-6%) scale(1.55);transition:transform 4s cubic-bezier(.45,0,.2,1)}
+#hand.gone{transform:translate(-50%,130%) scale(1);transition:transform 5s ease-in}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:20}
+#nz{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;opacity:.07;mix-blend-mode:screen}
+.scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.35) 0 2px,transparent 2px 4px)}
+.vig{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 35%,#000 92%)}
+.trk{position:absolute;left:0;right:0;height:90px;top:-120px;background:linear-gradient(transparent,rgba(255,255,255,.035),transparent);animation:trk 11s linear infinite}
+@keyframes trk{to{top:110%}}
+body.rm *{animation:none!important}
+</style>
+</head>
+<body>
+<div id="gate">
+  <p>This page is very dark and uses unsettling imagery, static, low sounds, and a voice.</p>
+  <p>Headphones recommended. Turn the brightness up a little, and the volume to something comfortable.</p>
+  <p>Press ESC at any time to skip ahead to the final scene.</p>
+  <div class="go">PRESS ENTER</div>
+</div>
+<div id="world"></div>
+<svg id="sil" viewBox="0 0 200 300" aria-hidden="true"><g fill="#fff"><ellipse cx="100" cy="52" rx="23" ry="28"/><path d="M88 76h24v14H88z"/><path d="M58 104q42-22 84 0l10 170H48z"/></g></svg>
+<div id="lore"><h2></h2><p></p></div>
+<div id="say"></div>
+<div id="hand" aria-hidden="true"><svg id="hsv" viewBox="0 0 300 470"></svg></div>
+<div id="fx"><canvas id="nz"></canvas><div class="scan"></div><div class="vig"></div><div class="trk"></div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let skipFlag=false,started=false,vo=null,inHand=false;
+const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+if(RM)document.body.classList.add('rm');
+const W=async ms=>{let t=0;while(t<ms&&!skipFlag){await sleep(100);t+=100}};
+
+/* faint static */
+const nz=$('nz'),nc=nz.getContext('2d');nz.width=140;nz.height=80;
+setInterval(()=>{const d=nc.createImageData(140,80);for(let i=0;i<d.data.length;i+=4){d.data[i]=d.data[i+1]=d.data[i+2]=Math.random()*255|0;d.data[i+3]=255}nc.putImageData(d,0,0)},90);
+
+/* sound: low drone, faint hiss, thump */
+let ac,drone;
+function startSound(){
+  ac=new(window.AudioContext||window.webkitAudioContext)();
+  drone=ac.createGain();drone.gain.value=.0;drone.connect(ac.destination);
+  [46,69,92.5].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=[.5,.25,.12][i];o.connect(g);g.connect(drone);o.start()});
+  drone.gain.linearRampToValueAtTime(.05,ac.currentTime+30);
+  const n=ac.sampleRate*2,b=ac.createBuffer(1,n,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=Math.random()*2-1;
+  const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;s.loop=true;f.type='bandpass';f.frequency.value=3200;g.gain.value=.006;s.connect(f);f.connect(g);g.connect(ac.destination);s.start();
+}
+function swell(v,s){if(!ac)return;drone.gain.cancelScheduledValues(0);drone.gain.setValueAtTime(drone.gain.value,ac.currentTime);drone.gain.linearRampToValueAtTime(v,ac.currentTime+s)}
+function thump(){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.setValueAtTime(70,t);o.frequency.exponentialRampToValueAtTime(28,t+1.2);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+1.4);o.connect(g);g.connect(ac.destination);o.start();o.stop(t+1.5)}
+
+/* floating fragments */
+const FR=[
+"CLASSIFIED // LEVEL 5 CLEARANCE ONLY","FILE 0004 // \u2588\u2588\u2588\u2588\u2588\u2588\u2588 // DO NOT COPY","O\u2588EN D\u2588VER   STATUS: \u2588\u2588\u2588\u2588\u2588\u2588",
+"SUBJECT 08 // LAST CONTACT: 4 DAYS AGO","SUBJECT 5 // \u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588 // CONFIRMED?","SUBJECT 0 // \u2588\u2588\u2588\u2588\u2588\u2588",
+"SUBJECT 3 // NO ASSIGNMENT ON RECORD","03:14:07 // 11.27.1994","INCIDENT REPORT: \u2588\u2588\u2588\u2588 \u2588\u2588\u2588\u2588\u2588\u2588 \u2588\u2588\u2588 \u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588",
+"the door was open when i came in","WHO DELETED THE GROUP CHATS","DESIGNATION: ROM\u2588O // NI\u2588H","ACCESS DENIED. ACCESS DENIED. ACC","last edited by: ?????",
+"RECOVERED FRAGMENT 17 // 40% INTACT","SUBJECT 3 WAS NEVER BRIEFED","[REDACTED] [REDACTED] [REDACTED]","23:59:59 // 12.31.1994","i can hear you reading this","he said he would never be found"];
+const CLEAR=["I locked every door.","I left the files.","I took the rest."];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const mid=()=>50+(Math.random()+Math.random()-1)*44;
+function spawn(txt,o={}){
+  const world=$('world');if(world.children.length>26)return;
+  const d=document.createElement('div'),dp=o.clear?1:Math.random();
+  d.className='f'+(o.clear?' clear':'')+(!o.clear&&Math.random()<.3?' cor':'')+(!o.clear&&Math.random()<.22?' red':!o.clear&&Math.random()<.2?' grn':'');
+  if(o.bar){d.classList.add('bar');txt=Array.from({length:3},()=>'\u2588'.repeat(Math.floor(rnd(14,34)))).join('\n')}
+  d.textContent=txt;d.dataset.t=txt;
+  d.style.cssText+=`left:${mid()}%;top:${mid()}%;font-size:${(11+dp*15).toFixed(1)}px;--o:${o.clear?1:(.18+dp*.5).toFixed(2)};--b:${((1-dp)*2.2).toFixed(1)}px;--dur:${rnd(30,70).toFixed(0)}s;--dx:${rnd(-40,40).toFixed(0)}px;--dy:${rnd(-30,30).toFixed(0)}px;z-index:${Math.floor(dp*4)}`;
+  world.appendChild(d);
+  setTimeout(()=>d.classList.add('in'),60);
+  setTimeout(()=>{d.classList.remove('in');setTimeout(()=>d.remove(),5500)},(o.life||rnd(14000,30000)));
+}
+setInterval(()=>{if(RM)return;document.querySelectorAll('.cor').forEach(e=>{const t=e.dataset.t.split('');for(let k=0;k<3;k++){const i=Math.floor(Math.random()*t.length);if(t[i]!==' '&&t[i]!=='\n')t[i]='\u2593\u2592\u2591#%&'[Math.floor(Math.random()*6)]}e.textContent=t.join('');setTimeout(()=>e.textContent=e.dataset.t,220)})},900);
+let fragOn=false;
+async function fragLoop(){fragOn=true;let n=0;while(fragOn){spawn(FR[Math.floor(Math.random()*FR.length)],{bar:Math.random()<.18});if(++n%5===0)spawn(CLEAR[Math.floor(Math.random()*3)],{clear:true,life:6000});await sleep(rnd(2200,4200))}}
+
+/* script: what the voice says after the voice is gone */
+const LORE=[
+["HOW I KNOW THEM","I was there before the doors were locked.\nI was there when the files were written.\nI was there when the rest was taken."],
+["OWEN DOVER","I knew him when his name was still on the doors.\nHe was never dead.\nHe only needed you to believe it."],
+["SUBJECT 08","The recruiter. A perfectionist who rewrites himself to stay alive.\nHe goes quiet for days and leaves his recruits without orders.\nI never had to hurt him. He does it to himself."],
+["SUBJECT 5","The strongest of them all.\nThe only one capable of killing Owen.\nOr it believes it did.\nI have never corrected it."],
+["SUBJECT 0","Pathetic.\nNot even capable of fighting for itself.\nI did not need to touch it."],
+["SUBJECT 3","The ignored one. The incapable one.\nSkipped in every briefing. Left off every list.\nHalf the files have its name left blank.\nIt watched all of them. It remembers all of them.\nI understand it better than I should."]];
+async function lore(){
+  const L=$('lore'),h=L.querySelector('h2'),p=L.querySelector('p');
+  for(const [a,b] of LORE){
+    if(skipFlag)break;
+    h.textContent=a;p.textContent=b;L.classList.add('in');
+    await W(3500+b.length*55);
+    L.classList.remove('in');await W(3200);
+  }
+}
+
+/* the hand */
+async function typeSay(txt,ms){const s=$('say');for(let i=1;i<=txt.length;i++){s.textContent=txt.slice(0,i);await sleep(ms)}}
+function speakLine(t){
+  try{const u=new SpeechSynthesisUtterance(t);u.rate=.65;u.pitch=.2;u.volume=.7;speechSynthesis.speak(u)}catch(e){}
+}
+async function handScene(){
+  inHand=true;fragOn=false;document.querySelectorAll('.f').forEach(f=>f.classList.remove('in'));
+  $('sil').classList.add('b');swell(.09,12);
+  await sleep(3000);
+  const h=$('hand');H.on=true;requestAnimationFrame(hframe);
+  h.classList.add('up');await sleep(6500);thump();
+  H.tw=1;await sleep(5200);
+  H.tw=0;await sleep(1300);
+  H.tp=1;await sleep(2000);thump();h.classList.add('near');await sleep(2400);
+  const lines=["You will carry out my tasks.","Without harm.","Without problem."];
+  speakLine("You will carry out my tasks. Without harm. Without problem.");
+  let acc='';
+  for(const l of lines){acc+=(acc?'\n':'');for(let i=1;i<=l.length;i++){$('say').textContent=acc+l.slice(0,i);await sleep(70)}acc+=l;await sleep(900)}
+  await sleep(4500);
+  $('say').textContent='';h.classList.remove('near');h.classList.add('gone');swell(.03,10);
+  await sleep(6000);
+  fragOn=true;spawn("I locked every door.",{clear:true,life:600000});
+}
+
+/* ---- articulated hand: every finger has 3 joints, curls are foreshortened for depth ---- */
+const NS='http://www.w3.org/2000/svg',RIM='rgba(215,35,45,.5)';
+const hsv=$('hsv');
+hsv.innerHTML='<defs><linearGradient id="gs" x1="0" x2="1"><stop offset="0" stop-color="#040404"/><stop offset=".3" stop-color="#1e1e1e"/><stop offset=".5" stop-color="#2c2c2c"/><stop offset=".75" stop-color="#141414"/><stop offset="1" stop-color="#030303"/></linearGradient><radialGradient id="gk" cx=".4" cy=".35"><stop offset="0" stop-color="#3a3a3a"/><stop offset="1" stop-color="#090909"/></radialGradient><linearGradient id="gp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#222"/><stop offset="1" stop-color="#060606"/></linearGradient></defs>';
+const mk=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e};
+const root=mk('g',{},hsv);
+mk('path',{d:'M104 330L88 470H214L200 330Z',fill:'url(#gs)',stroke:RIM,'stroke-width':1.4},root);
+mk('rect',{x:98,y:236,width:112,height:104,rx:30,fill:'url(#gp)',stroke:RIM,'stroke-width':1.4},root);
+const FING=[
+ {cx:196,w:19,L:[37,26,24],d:0,o:{p:[0,8,10],r:11},c:{p:[92,70,52],r:0}},
+ {cx:172,w:23,L:[47,33,28],d:.08,o:{p:[0,6,8],r:5},c:{p:[90,68,56],r:0}},
+ {cx:146,w:25,L:[53,37,30],d:.16,o:{p:[0,4,6],r:0},c:{p:[88,66,56],r:0}},
+ {cx:120,w:23,L:[46,33,28],d:.3,o:{p:[0,6,6],r:-5},c:{p:[50,8,6],r:-3}}];
+FING.forEach(f=>{
+  mk('circle',{cx:f.cx,cy:242,r:f.w*.64,fill:'url(#gk)'},root);
+  f.g=mk('g',{},root);
+  f.s=[0,1,2].map(()=>({r:mk('rect',{fill:'url(#gs)',stroke:RIM,'stroke-width':1.1},f.g),sh:mk('rect',{fill:'#000'},f.g),j:mk('circle',{fill:'url(#gk)'},f.g)}));
+  f.n=mk('rect',{fill:'#3c3c3c',rx:3},f.g);
+});
+const TH={g:mk('g',{},root)};
+TH.a=mk('rect',{x:-12.5,y:-46,width:25,height:62,rx:12.5,fill:'url(#gs)',stroke:RIM,'stroke-width':1.1},TH.g);
+TH.g2=mk('g',{},TH.g);
+TH.b=mk('rect',{x:-11,y:-36,width:22,height:42,rx:11,fill:'url(#gs)',stroke:RIM,'stroke-width':1.1},TH.g2);
+mk('circle',{cx:0,cy:0,r:11.5,fill:'url(#gk)'},TH.g2);
+const H={pose:0,tp:0,wave:0,tw:0,on:false};
+const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+const lp=(a,b,t)=>a+(b-a)*t;
+function hframe(now){
+  if(!H.on)return;
+  H.pose+=(H.tp-H.pose)*.022;H.wave+=(H.tw-H.wave)*.05;
+  const t=now/1000,wv=RM?0:H.wave,ps=H.pose;
+  const wr=Math.sin(t*3.1)*16*wv-12*sm(ps),tx=ps>.9?Math.sin(t*37)*.7:0;
+  root.setAttribute('transform','translate('+tx.toFixed(2)+' 0) rotate('+wr.toFixed(2)+' 154 340)');
+  FING.forEach((f,k)=>{
+    const q=sm(ps*1.5-f.d*1.5),sw=Math.sin(t*3.1-k*.6)*wv*(1-q);
+    f.g.setAttribute('transform','translate('+f.cx+' 240) rotate('+(lp(f.o.r,f.c.r,q)+sw*6).toFixed(2)+')');
+    let y=0,cum=0,last=null;
+    for(let s=0;s<3;s++){
+      cum+=lp(f.o.p[s],f.c.p[s],q)+sw*(s+1)*3;
+      const rad=cum*Math.PI/180,c=Math.cos(rad),len=f.L[s]*c,w=f.w*(1-s*.05)*(1+Math.max(0,Math.sin(rad))*.28);
+      const o=f.s[s],top=Math.min(y,y-len)-w/2,h=Math.abs(len)+w;
+      for(const e of [o.r,o.sh]){e.setAttribute('x',(-w/2).toFixed(1));e.setAttribute('y',top.toFixed(1));e.setAttribute('width',w.toFixed(1));e.setAttribute('height',h.toFixed(1));e.setAttribute('rx',(w/2).toFixed(1))}
+      o.sh.setAttribute('opacity',(.6*(1-Math.abs(c))).toFixed(2));
+      o.j.setAttribute('cx',0);o.j.setAttribute('cy',(y-len).toFixed(1));o.j.setAttribute('r',(w*.56).toFixed(1));
+      last={top,h,w,c};y-=len;
+    }
+    const n=f.n;n.setAttribute('x',(-last.w*.3).toFixed(1));n.setAttribute('y',(last.top+3).toFixed(1));n.setAttribute('width',(last.w*.6).toFixed(1));n.setAttribute('height',Math.min(last.h*.55,16).toFixed(1));n.setAttribute('opacity',(Math.max(0,last.c)*.55).toFixed(2));
+  });
+  const qt=sm(ps*1.5-.33);
+  TH.g.setAttribute('transform','translate(114 308) rotate('+(lp(-48,26,qt)+Math.sin(t*3.1+1)*wv*5*(1-qt)).toFixed(2)+')');
+  TH.g2.setAttribute('transform','translate(0 -44) rotate('+lp(-8,42,qt).toFixed(2)+')');
+  requestAnimationFrame(hframe);
+}
+
+/* run */
+async function run(){
+  startSound();
+  $('gate').style.display='none';
+  $('sil').classList.add('a');
+  fragLoop();
+  const v=vo=new Audio('voice.mp3');
+  const ended=new Promise(res=>{v.onended=res;v.onerror=()=>setTimeout(res,32000);setTimeout(res,60000)});
+  v.play().catch(()=>{});
+  for(const [i,c] of CLEAR.entries())setTimeout(()=>spawn(c,{clear:true,life:7000}),9000+i*8000);
+  await Promise.race([ended,(async()=>{while(!skipFlag&&!inHand)await sleep(100)})()]);
+  if(!skipFlag){await W(9000);await lore()}
+  skipFlag=false;
+  await handScene();
+}
+function begin(){if(started)return;started=true;run()}
+addEventListener('keydown',e=>{
+  if(!started&&e.key==='Enter')begin();
+  else if(e.key==='Escape'&&started&&!inHand&&!skipFlag){skipFlag=true;if(vo)vo.pause();try{speechSynthesis.cancel()}catch(_){}}
+});
+$('gate').addEventListener('click',begin);
+</script>
+</body>
+</html>
